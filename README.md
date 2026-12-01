@@ -26,10 +26,10 @@ npm run dev
 2. Open Cloudflare → Workers & Pages → Create application → Pages → Connect to Git.
 3. Selecteer uitsluitend de nieuwe repository en gewenste branch.
 4. Gebruik framework **React + Vite** (of **None** als die optie ontbreekt), build command **`npm run build`**, output directory **`dist`**.
-5. Stel eventueel `NODE_VERSION` in op `22`. Er zijn geen API-sleutels of andere omgevingsvariabelen nodig; stel geen Lovable-sandboxvariabelen in.
+5. Stel eventueel `NODE_VERSION` in op `22`. Stel voor de productiebuild `VITE_SITE_URL` in op de definitieve openbare HTTPS-domeinnaam, zonder pad. De build gebruikt die voor de canonical, de deelafbeelding en `sitemap.xml`. Zonder deze instelling werkt de site ook en worden de domeinafhankelijke tags en sitemap weggelaten. Stel geen Lovable-sandboxvariabelen in.
 6. Publiceer en controleer de homepage, mobiele navigatie en WhatsApp na het invullen van het echte nummer.
 
-`npm run build` voert ook de automatische `postbuild` uit. Die controleert of de homepage is gerenderd en kopieert uitsluitend de statische inhoud van `.output/public` naar `dist`. Upload nooit de `.output/server`-map. Lovable behoudt intern zijn eigen voorbeeldweergave-indeling; de zelfstandige export wordt buiten die omgeving gemaakt. Google Fonts is een gratis, optionele lettertypebron; de pagina heeft lokale systeemlettertype-fallbacks.
+`npm run build` voert ook de automatische `postbuild` uit. Die controleert of de homepage is gerenderd en kopieert uitsluitend de statische inhoud van `.output/client` naar `dist`. Upload nooit de `.output/server`-map. Lovable behoudt intern zijn eigen voorbeeldweergave-indeling; de zelfstandige export wordt buiten die omgeving gemaakt. Google Fonts is een gratis, optionele lettertypebron; de pagina heeft lokale systeemlettertype-fallbacks.
 
 Geen bestaande externe projecten zijn aangepast of verbonden. Er is nog niets gepubliceerd. Een volledige zelfstandige productiebuild buiten Lovable moet voor publicatie nog op de eigen machine of in Cloudflare worden bevestigd.
 

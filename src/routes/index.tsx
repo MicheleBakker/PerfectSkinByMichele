@@ -8,16 +8,78 @@ import { treatments } from '@/lib/treatments';
 import hero from '@/assets/beauty-hero.jpg';
 import skincare from '@/assets/skincare.jpg';
 
-const description = 'Ontdek Powderbrows, Wimperlifting, Wenkbrauw shaping, Skincare en Cupping bij Perfect Skin by Michele. Persoonlijke aandacht, uitsluitend op afspraak.';
+const title = `Schoonheidssalon in ${salon.city} | ${salon.name}`;
+const description = `Boek powderbrows, wimperlifting, wenkbrauwstyling, huidverzorging of cupping bij ${salon.name} in ${salon.city}. Uitsluitend op afspraak.`;
+const salonAddress = `${salon.address}, ${salon.postalCode} ${salon.city}`;
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const configuredUrl = import.meta.env.VITE_SITE_URL?.trim();
+const productionUrl = configuredUrl ? new URL(configuredUrl) : undefined;
+
+if (productionUrl && (
+  productionUrl.protocol !== 'https:' ||
+  productionUrl.username || productionUrl.password ||
+  productionUrl.pathname !== '/' || productionUrl.search || productionUrl.hash
+)) {
+  throw new Error('VITE_SITE_URL must be the public HTTPS origin with no path, query or fragment.');
+}
+
 export const Route = createFileRoute('/')({
-  head: () => ({ meta: [
-    { title: 'Perfect Skin by Michele | Beauty & Skincare' },
-    { name: 'description', content: description },
-    { property: 'og:title', content: 'Perfect Skin by Michele | Beauty & Skincare' },
-    { property: 'og:description', content: description },
-    { property: 'og:type', content: 'website' },
-    { name: 'twitter:card', content: 'summary_large_image' },
-  ] }),
+  head: () => {
+    const homepage = productionUrl?.href;
+    const image = homepage ? new URL(hero, homepage).href : undefined;
+    const business = {
+      '@context': 'https://schema.org',
+      '@type': 'BeautySalon',
+      '@id': homepage ? new URL('#salon', homepage).href : undefined,
+      name: salon.name,
+      description,
+      url: homepage,
+      image,
+      telephone: `+${salon.whatsapp}`,
+      sameAs: [salon.instagram],
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: salon.address,
+        postalCode: salon.postalCode,
+        addressLocality: salon.city,
+        addressCountry: 'NL',
+      },
+      openingHoursSpecification: openingHours.flatMap(({ hours }, index) => {
+        if (hours === 'Gesloten') return [];
+        return hours.split(' en ').map(interval => {
+          const [opens, closes] = interval.split(' – ');
+          return { '@type': 'OpeningHoursSpecification', dayOfWeek: weekdays[index], opens, closes };
+        });
+      }),
+    };
+
+    return {
+      meta: [
+        { title },
+        { name: 'description', content: description },
+        { property: 'og:site_name', content: salon.name },
+        { property: 'og:locale', content: 'nl_NL' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:title', content: title },
+        { property: 'og:description', content: description },
+        { name: 'twitter:card', content: image ? 'summary_large_image' : 'summary' },
+        { name: 'twitter:title', content: title },
+        { name: 'twitter:description', content: description },
+        ...(homepage && image ? [
+          { property: 'og:url', content: homepage },
+          { property: 'og:image', content: image },
+          { property: 'og:image:alt', content: 'Sfeerbeeld van een gezichtsbehandeling' },
+          { name: 'twitter:image', content: image },
+          { name: 'twitter:image:alt', content: 'Sfeerbeeld van een gezichtsbehandeling' },
+        ] : []),
+      ],
+      links: homepage ? [{ rel: 'canonical', href: homepage }] : [],
+      scripts: [{
+        type: 'application/ld+json',
+        children: JSON.stringify(business).replace(/</g, '\\u003c'),
+      }],
+    };
+  },
   component: Index,
 });
 
@@ -49,7 +111,7 @@ function Index() {
     { label: 'Instagram', value: '@perfectskinbymichele', href: salon.instagram, icon: Instagram },
     { label: 'Telefoon', value: salon.phone, href: salon.phone ? `tel:${salon.phone.replace(/\s/g, '')}` : '', icon: Phone },
     { label: 'E-mail', value: salon.email, href: salon.email ? `mailto:${salon.email}` : '', icon: Mail },
-    { label: 'Salonadres', value: salon.address, href: salon.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(salon.address)}` : '', icon: MapPin },
+    { label: 'Salonadres', value: salonAddress, href: salon.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(salonAddress)}` : '', icon: MapPin },
   ];
   return <>
     <header className="site-header"><div className="header-inner">
@@ -65,7 +127,7 @@ function Index() {
           <div className="eyebrow">Beauty, skincare & persoonlijke aandacht</div>
           <h1>Perfect Skin<span>by Michele</span></h1>
           <p className="hero-slogan">Jouw schoonheid, mijn passie.</p>
-          <p className="hero-intro">Welkom bij Perfect Skin by Michele. Een plek waar schoonheid, verzorging en persoonlijke aandacht samenkomen. Ontdek onze behandelingen en gun jezelf een moment van ontspanning.</p>
+          <p className="hero-intro">Bij Perfect Skin by Michele in {salon.city} kun je op afspraak terecht voor powderbrows, wimperlifting, wenkbrauwstyling, huidverzorging en cupping.</p>
           <div className="hero-actions"><Button variant="salon" asChild><a href="#behandelingen">Bekijk behandelingen <ArrowRight /></a></Button><Button variant="salon-outline" onClick={() => book()}><MessageCircle /> Maak een afspraak</Button></div>
           <p className="hero-footnote"><Clock3 size={13} /> Uitsluitend op afspraak · Alle aandacht voor jou</p>
         </div>
@@ -97,7 +159,7 @@ function Index() {
         <p className="photo-disclaimer">Tijdelijke sfeerbeelden ter inspiratie. Echte foto's van de salon en behandelresultaten volgen.</p>
       </div></section>
       <section className="appointment-band"><div className="eyebrow">Je verdient een moment voor jezelf</div><h2>Jouw volgende beauty-moment</h2><p>Een vraag over een behandeling of klaar voor een afspraak?<br />Stuur een berichtje. Ik denk graag met je mee.</p><Button variant="salon-light" onClick={() => book()}>🤎 Maak een afspraak <ArrowRight /></Button>{!salon.whatsapp && <p className="unconfigured">WhatsApp-nummer nog in te vullen — afspraken zijn nog niet beschikbaar.</p>}</section>
-      <section id="contact" className="section-space"><div className="section-inner contact-grid"><div className="contact-copy"><div className="eyebrow">Laten we kennismaken</div><h2>Neem contact op</h2><p>Je bent van harte welkom bij Perfect Skin by Michele. Neem gerust contact op voor vragen of een afspraak.</p></div><div className="contact-list">{contacts.map(({label,value,href,icon: Icon}) => <div className="contact-item" key={label}>{label === 'Instagram' && href ? <Button asChild variant="salon-link" className="contact-icon-link"><a href={href} target="_blank" rel="noopener noreferrer" aria-label="Instagram van Perfect Skin by Michele" title="Instagram van Perfect Skin by Michele"><Icon /></a></Button> : <Icon />}<div><strong>{label}</strong>{value && href ? <a href={href} target={href.startsWith('https:') ? '_blank' : undefined} rel={href.startsWith('https:') ? 'noopener noreferrer' : undefined}>{value}</a> : <p>Nog in te vullen</p>}{label === 'Salonadres' && salon.address && <Button asChild variant="salon-link" className="contact-directions"><a href={directionsUrl(salon.address)} target="_blank" rel="noopener noreferrer">Routebeschrijving <ArrowRight /></a></Button>}</div></div>)}</div></div></section>
+      <section id="contact" className="section-space"><div className="section-inner contact-grid"><div className="contact-copy"><div className="eyebrow">Laten we kennismaken</div><h2>Neem contact op</h2><p>Je bent van harte welkom bij Perfect Skin by Michele. Neem gerust contact op voor vragen of een afspraak.</p></div><div className="contact-list">{contacts.map(({label,value,href,icon: Icon}) => <div className="contact-item" key={label}>{label === 'Instagram' && href ? <Button asChild variant="salon-link" className="contact-icon-link"><a href={href} target="_blank" rel="noopener noreferrer" aria-label="Instagram van Perfect Skin by Michele" title="Instagram van Perfect Skin by Michele"><Icon /></a></Button> : <Icon />}<div><strong>{label}</strong>{value && href ? <a href={href} target={href.startsWith('https:') ? '_blank' : undefined} rel={href.startsWith('https:') ? 'noopener noreferrer' : undefined}>{value}</a> : <p>Nog in te vullen</p>}{label === 'Salonadres' && salon.address && <Button asChild variant="salon-link" className="contact-directions"><a href={directionsUrl(salonAddress)} target="_blank" rel="noopener noreferrer">Routebeschrijving <ArrowRight /></a></Button>}</div></div>)}</div></div></section>
     </main>
     <footer className="site-footer"><Wordmark /><p>© {new Date().getFullYear()} Perfect Skin by Michele · Met zorg en persoonlijke aandacht.</p><div className="footer-actions"><Button asChild variant="ghost" size="icon"><a href={salon.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram van Perfect Skin by Michele" title="Instagram van Perfect Skin by Michele"><Instagram /></a></Button><a href="#home" className="footer-top">Terug naar boven <ArrowUp size={14} /></a></div></footer>
     <Button variant="salon" className="floating-appointment" onClick={() => book()} aria-label="Afspraak aanvragen via WhatsApp" title="Afspraak aanvragen via WhatsApp"><MessageCircle /></Button>

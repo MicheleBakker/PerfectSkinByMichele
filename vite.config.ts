@@ -9,8 +9,11 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+const lovablePreview = process.env.LOVABLE_SANDBOX === '1' || Boolean(process.env.SANDBOX_ID);
+
 export default defineConfig({
   vite: {
+    ...(lovablePreview ? {} : { build: { outDir: '.output' } }),
     optimizeDeps: {
       // Optimize the initial UI together, before navigation mounts any Radix slots.
       // Reject stale graph requests instead of mixing two React module identities.
@@ -26,11 +29,11 @@ export default defineConfig({
       ignoreOutdatedRequests: false,
     },
   },
-  // Node is used only to prerender during an external build, never by the hosted website.
-  nitro: {
+  // Preserve Lovable previews. External builds use TanStack to prerender static HTML.
+  nitro: lovablePreview ? {
     preset: 'node-server',
     output: { dir: '.output', publicDir: '.output/public', serverDir: '.output/server' },
-  },
+  } : false,
   tanstackStart: {
     pages: [{ path: '/' }],
     prerender: { enabled: true, autoStaticPathsDiscovery: false },

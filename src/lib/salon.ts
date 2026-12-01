@@ -7,6 +7,8 @@ export const salon = {
   email: '',
   instagram: 'https://www.instagram.com/perfectskinbymichele/',
   address: 'Claravisserstraat 33',
+  city: 'Purmerend',
+  postalCode: '1447 HM',
   michelePhoto: '',
 };
 
